@@ -383,6 +383,7 @@ export async function signUpOrSignInCloud(params: {
         email: params.email.trim(),
         password: params.password,
         options: {
+          emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
           data: { display_name: params.displayName?.trim() || params.email.split('@')[0] },
         },
       });

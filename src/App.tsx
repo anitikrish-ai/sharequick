@@ -48,7 +48,7 @@ import {
   wipeWholeExistence,
   type EmailLog,
 } from './lib/syncEngine.ts';
-import { isSupabaseConfigured } from './lib/supabase.ts';
+import { getSupabaseClient, isSupabaseConfigured } from './lib/supabase.ts';
 import { useOnlineStatus } from './hooks/usePWAInstall.ts';
 import { QuickCaptureBar } from './components/QuickCaptureBar.tsx';
 import { ItemCard } from './components/ItemCard.tsx';
@@ -251,6 +251,33 @@ export default function App() {
     void init();
     return () => {
       active = false;
+    };
+  }, [syncWithCloud]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+
+    const { data: sub } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        const accountRes = await fetchCurrentAccount();
+        if (accountRes.user) {
+          setUser(accountRes.user);
+          setExtensionToken(accountRes.extensionToken ?? session?.access_token ?? null);
+          await syncWithCloud(accountRes.user);
+        }
+        if (window.location.hash.includes('access_token=')) {
+          window.history.replaceState({}, '', window.location.pathname + window.location.search);
+        }
+      } else if (event === 'SIGNED_OUT') {
+        setUser(null);
+        setExtensionToken(null);
+      }
+    });
+
+    return () => {
+      sub.subscription.unsubscribe();
     };
   }, [syncWithCloud]);
 
