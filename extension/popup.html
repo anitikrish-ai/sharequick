@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuickSave Extension</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="header">
+        <span class="brand">
+          <img src="icons/icon48.png" alt="QuickSave" class="brand-logo" />
+          <span>QuickSave</span>
+        </span>
+        <button id="open-library-btn" type="button" class="link-btn">Open Library</button>
+      </header>
+
+      <main class="main">
+        <button id="save-tab-btn" type="button" class="primary-btn">
+          Save Current Tab
+        </button>
+
+        <div class="divider">or save text or link</div>
+
+        <textarea
+          id="custom-input"
+          rows="4"
+          placeholder="Paste text or a link..."
+        ></textarea>
+        <button id="save-custom-btn" type="button" class="secondary-btn">
+          Save Text
+        </button>
+
+        <p id="status-msg" class="status" role="status"></p>
+
+        <details class="settings">
+          <summary>Connection Settings</summary>
+          <label for="server-url">QuickSave URL</label>
+          <input id="server-url" type="url" placeholder="https://your-quicksave-url" />
+          <label for="auth-token">Extension Token</label>
+          <input id="auth-token" type="password" placeholder="Paste token from Sync & Access" />
+          <button id="save-settings-btn" type="button" class="secondary-btn">
+            Save Connection
+          </button>
+        </details>
+      </main>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>

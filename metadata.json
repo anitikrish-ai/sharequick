@@ -1,0 +1,6 @@
+{
+  "name": "QuickSave",
+  "description": "Cross-platform personal saving library for instantly capturing links, notes, code snippets, and copied content across web, browser extensions, PWA, and email.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

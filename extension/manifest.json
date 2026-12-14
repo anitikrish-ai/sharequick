@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "QuickSave — Instant Personal Library",
+  "version": "1.0.0",
+  "description": "Save links and text notes in one click from Chrome, Edge, Brave, and Firefox.",
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "storage",
+    "clipboardRead"
+  ],
+  "host_permissions": [
+    "https://*/*",
+    "http://localhost/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+  "commands": {
+    "quick-save-tab": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+S",
+        "mac": "Command+Shift+S"
+      },
+      "description": "Save the active tab URL to QuickSave"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "quicksave@quicksave.app",
+      "strict_min_version": "109.0"
+    }
+  }
+}

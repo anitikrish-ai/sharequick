@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="qs-bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="qs-accent" x1="144" y1="108" x2="368" y2="404" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#qs-bg)" />
+  <path d="M160 124C160 108.536 172.536 96 188 96H324C339.464 96 352 108.536 352 124V402.745C352 414.23 338.947 420.84 329.713 414.011L256 359.5L182.287 414.011C173.053 420.84 160 414.23 160 402.745V124Z" fill="url(#qs-accent)" />
+  <path d="M268 174L214 252H256L242 312L302 230H258L268 174Z" fill="#FFFFFF" />
+</svg>
