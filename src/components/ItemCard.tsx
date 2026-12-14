@@ -43,7 +43,7 @@ function formatSourceLabel(source: SavedItem['source']): string | null {
   return null;
 }
 
-export const ItemCard: React.FC<ItemCardProps> = ({
+const ItemCardComponent: React.FC<ItemCardProps> = ({
   item,
   folder,
   viewMode,
@@ -82,7 +82,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
           rel="noopener noreferrer"
           aria-label={`Open '${item.title}' in new tab`}
           title="Open link"
-          className="min-h-[34px] min-w-[34px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center rounded-[9px] text-[#86868B] hover:text-[#007AFF] dark:hover:text-[#0A84FF] hover:bg-[#007AFF]/10 active:scale-[0.94] transition-all"
+          className="min-h-[34px] min-w-[34px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center rounded-[9px] text-[#86868B] hover:text-[#007AFF] dark:hover:text-[#0A84FF] hover:bg-[#007AFF]/10 active:scale-[0.94] transition-[color,background-color,transform] duration-150"
         >
           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
         </a>
@@ -93,7 +93,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
         onClick={handleCopy}
         aria-label={`Copy '${item.title}'`}
         title="Copy"
-        className="min-h-[34px] min-w-[34px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center rounded-[9px] text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.94] transition-all cursor-pointer"
+        className="min-h-[34px] min-w-[34px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center rounded-[9px] text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.94] transition-[color,background-color,transform] duration-150 cursor-pointer"
       >
         {copied ? (
           <Check className="w-3.5 h-3.5 text-[#34C759] dark:text-[#30D158]" aria-hidden="true" />
@@ -107,7 +107,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
         onClick={() => onTogglePin(item)}
         aria-label={item.isPinned ? `Unpin '${item.title}'` : `Pin '${item.title}'`}
         title={item.isPinned ? 'Unpin' : 'Pin'}
-        className={`min-h-[34px] min-w-[34px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center rounded-[9px] active:scale-[0.94] transition-all cursor-pointer ${
+        className={`min-h-[34px] min-w-[34px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center rounded-[9px] active:scale-[0.94] transition-[color,background-color,transform] duration-150 cursor-pointer ${
           item.isPinned
             ? 'text-[#007AFF] dark:text-[#0A84FF] bg-[#007AFF]/12 dark:bg-[#0A84FF]/16'
             : 'text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
@@ -121,7 +121,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
         onClick={() => onShare(item)}
         aria-label={`Share '${item.title}'`}
         title="Share"
-        className="min-h-[34px] min-w-[34px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center rounded-[9px] text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.94] transition-all cursor-pointer"
+        className="min-h-[34px] min-w-[34px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center rounded-[9px] text-[#86868B] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] active:scale-[0.94] transition-[color,background-color,transform] duration-150 cursor-pointer"
       >
         <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
@@ -131,7 +131,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
         onClick={() => onDelete(item)}
         aria-label={`Delete '${item.title}'`}
         title="Delete"
-        className="min-h-[34px] min-w-[34px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center rounded-[9px] text-[#86868B] hover:text-[#FF3B30] dark:hover:text-[#FF453A] hover:bg-[#FF3B30]/10 active:scale-[0.94] transition-all cursor-pointer"
+        className="min-h-[34px] min-w-[34px] sm:min-h-[30px] sm:min-w-[30px] flex items-center justify-center rounded-[9px] text-[#86868B] hover:text-[#FF3B30] dark:hover:text-[#FF453A] hover:bg-[#FF3B30]/10 active:scale-[0.94] transition-[color,background-color,transform] duration-150 cursor-pointer"
       >
         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
@@ -140,7 +140,7 @@ export const ItemCard: React.FC<ItemCardProps> = ({
 
   return (
     <article
-      className={`group rounded-[18px] border border-black/[0.06] dark:border-white/[0.09] bg-white/82 dark:bg-[#1C1C1E]/82 backdrop-blur-xl shadow-[0_1px_4px_rgba(0,0,0,0.03)] hover:border-[#007AFF]/35 dark:hover:border-[#0A84FF]/40 hover:shadow-[0_6px_20px_-8px_rgba(0,0,0,0.12)] transition-all ${
+      className={`group qs-glass-card qs-card-perf rounded-[18px] border border-black/[0.06] dark:border-white/[0.09] hover:border-[#007AFF]/35 dark:hover:border-[#0A84FF]/40 hover:shadow-[0_6px_20px_-8px_rgba(0,0,0,0.12)] transition-[border-color,box-shadow] duration-150 ${
         viewMode === 'grid' ? 'p-3.5 flex flex-col gap-2' : 'p-3 sm:px-3.5 sm:py-3 flex flex-col gap-1.5'
       }`}
     >
@@ -300,3 +300,5 @@ export const ItemCard: React.FC<ItemCardProps> = ({
     </article>
   );
 };
+
+export const ItemCard = React.memo(ItemCardComponent);

@@ -75,7 +75,26 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
   const copyShareUrl = async (slug: string) => {
     const url = `${window.location.origin}/s/${slug}`;
-    await navigator.clipboard.writeText(url);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        throw new Error('Clipboard API unavailable');
+      }
+    } catch {
+      try {
+        const el = document.createElement('textarea');
+        el.value = url;
+        el.setAttribute('readonly', '');
+        el.className = 'fixed -left-[9999px] top-0 opacity-0';
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+      } catch {
+        return;
+      }
+    }
     setCopiedSlug(slug);
     setTimeout(() => setCopiedSlug(null), 1500);
   };

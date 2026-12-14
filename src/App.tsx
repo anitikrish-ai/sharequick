@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   ChevronUp,
@@ -81,8 +81,12 @@ export default function App() {
   // UI preferences
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
-      const stored = window.localStorage.getItem('quicksave-theme');
-      if (stored === 'dark' || stored === 'light') return stored;
+      try {
+        const stored = window.localStorage.getItem('quicksave-theme');
+        if (stored === 'dark' || stored === 'light') return stored;
+      } catch {
+        // Storage restricted in embedded/private webviews
+      }
     }
     return 'light';
   });
@@ -122,7 +126,11 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
-    window.localStorage.setItem('quicksave-theme', theme);
+    try {
+      window.localStorage.setItem('quicksave-theme', theme);
+    } catch {
+      // Storage restricted in embedded/private webviews
+    }
   }, [theme]);
 
   useEffect(() => {
@@ -178,7 +186,10 @@ export default function App() {
     }
   }, []);
 
+  const libraryInitializedRef = useRef(false);
+
   useEffect(() => {
+    if (routePath.startsWith('/s/') || libraryInitializedRef.current) return;
     let active = true;
 
     async function init() {
@@ -243,6 +254,9 @@ export default function App() {
           window.history.replaceState({}, '', '/');
           setRoutePath('/');
         }
+        if (active) libraryInitializedRef.current = true;
+      } catch {
+        // Resilient fallback if IndexedDB or initial sync is unavailable
       } finally {
         if (active) setLoading(false);
       }
@@ -252,7 +266,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [syncWithCloud]);
+  }, [routePath, syncWithCloud]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -387,7 +401,7 @@ export default function App() {
     notifyOtherTabs();
   };
 
-  const handleUpdateItem = async (updated: SavedItem) => {
+  const handleUpdateItem = useCallback(async (updated: SavedItem) => {
     const stamped = {
       ...updated,
       type: updated.type === 'link' ? ('link' as const) : ('note' as const),
@@ -397,15 +411,27 @@ export default function App() {
     const saved = await saveItemLocalAndSync(stamped, user);
     setItems((prev) => prev.map((i) => (i.id === saved.id ? saved : i)));
     notifyOtherTabs();
-  };
+  }, [notifyOtherTabs, user]);
 
-  const handleDeleteItem = async (item: SavedItem) => {
+  const handleDeleteItem = useCallback(async (item: SavedItem) => {
     const now = new Date().toISOString();
     const tombstoned: SavedItem = { ...item, deletedAt: now, updatedAt: now };
     setItems((prev) => prev.map((i) => (i.id === item.id ? tombstoned : i)));
     await saveItemLocalAndSync(tombstoned, user);
     notifyOtherTabs();
-  };
+  }, [notifyOtherTabs, user]);
+
+  const handleOpenItem = useCallback((it: SavedItem) => setEditingItem(it), []);
+  const handleTogglePin = useCallback((it: SavedItem) => {
+    void handleUpdateItem({ ...it, isPinned: !it.isPinned });
+  }, [handleUpdateItem]);
+  const handleDeleteCard = useCallback((it: SavedItem) => {
+    void handleDeleteItem(it);
+  }, [handleDeleteItem]);
+  const handleShareItem = useCallback((it: SavedItem) => {
+    setShareTarget({ type: 'item', id: it.id, title: it.title });
+  }, []);
+  const handleTagClick = useCallback((tag: string) => setActiveTag(tag), []);
 
   const handleCreateFolder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -535,8 +561,10 @@ export default function App() {
     };
   }, [activeItems]);
 
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+
   const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
     return activeItems.filter((item) => {
       if (navFilter === 'archived') {
         if (!item.isArchived) return false;
@@ -557,7 +585,7 @@ export default function App() {
 
       return true;
     });
-  }, [activeItems, navFilter, activeFolderId, activeTag, searchQuery]);
+  }, [activeItems, navFilter, activeFolderId, activeTag, deferredSearchQuery]);
 
   const pinnedVisible = useMemo(
     () => (navFilter === 'all' ? filteredItems.filter((i) => i.isPinned) : []),
@@ -570,33 +598,35 @@ export default function App() {
 
   // Public share route rendering (/s/:slug)
   if (routePath.startsWith('/s/')) {
-    const slug = routePath.slice(3).split('/')[0];
-    if (slug) {
-      return (
-        <PublicShareView
-          slug={slug}
-          onBackHome={() => {
-            window.history.pushState({}, '', '/');
-            setRoutePath('/');
-          }}
-        />
-      );
+    const rawSlug = routePath.slice(3).split('/')[0] ?? '';
+    let slug = rawSlug.trim();
+    try {
+      slug = decodeURIComponent(slug);
+    } catch {
+      // Keep raw slug if percent-decoding fails
     }
+    return (
+      <PublicShareView
+        slug={slug}
+        onBackHome={() => {
+          window.history.pushState({}, '', '/');
+          setRoutePath('/');
+        }}
+      />
+    );
   }
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen flex flex-col bg-[#F5F5F7] dark:bg-black text-[#1D1D1F] dark:text-[#F5F5F7] transition-colors">
-        {/* Ultra-calm subtle top radiance */}
+        {/* Ultra-calm zero-blur CSS radial ambient radiance */}
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 overflow-hidden"
-        >
-          <div className="absolute -top-36 left-1/2 -translate-x-1/2 w-[720px] h-72 rounded-full bg-[#007AFF]/[0.045] dark:bg-[#0A84FF]/[0.07] blur-3xl" />
-        </div>
+          className="pointer-events-none fixed inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_65%_85%_at_50%_-15%,rgba(0,122,255,0.085),transparent_72%)] dark:bg-[radial-gradient(ellipse_65%_85%_at_50%_-15%,rgba(10,132,255,0.14),transparent_72%)]"
+        />
 
         {/* Calm Native Apple Translucent Top Bar */}
-        <header className="sticky top-0 z-30 border-b border-black/[0.06] dark:border-white/[0.09] bg-[#F5F5F7]/78 dark:bg-black/78 backdrop-blur-2xl">
+        <header className="sticky top-0 z-30 border-b border-black/[0.06] dark:border-white/[0.09] qs-glass-chrome">
           <div className="max-w-4xl mx-auto px-3 sm:px-5 h-12 flex items-center justify-between gap-3">
             <button
               type="button"
@@ -643,7 +673,7 @@ export default function App() {
           {!isOnline && (
             <div
               role="status"
-              className="flex items-center gap-2 rounded-[14px] border border-amber-400/40 dark:border-amber-500/30 bg-amber-500/10 backdrop-blur-md px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200"
+              className="flex items-center gap-2 rounded-[14px] border border-amber-400/40 dark:border-amber-500/30 bg-amber-500/12 px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200"
             >
               <WifiOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               Offline mode — new saves are stored locally and sync automatically when online.
@@ -653,7 +683,7 @@ export default function App() {
           {shareTargetBanner && (
             <div
               role="status"
-              className="flex items-center justify-between gap-2 rounded-[14px] border border-[#007AFF]/25 bg-[#007AFF]/10 backdrop-blur-md px-3.5 py-2 text-xs font-medium text-[#007AFF] dark:text-[#64D2FF]"
+              className="flex items-center justify-between gap-2 rounded-[14px] border border-[#007AFF]/25 bg-[#007AFF]/10 px-3.5 py-2 text-xs font-medium text-[#007AFF] dark:text-[#64D2FF]"
             >
               <span>{shareTargetBanner}</span>
               <button
@@ -734,7 +764,7 @@ export default function App() {
                   id="toolbar-folder-filter"
                   value={activeFolderId ?? ''}
                   onChange={(e) => setActiveFolderId(e.target.value || null)}
-                  className="min-h-[34px] rounded-[11px] border border-black/[0.06] dark:border-white/[0.1] bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-md px-2.5 py-1 text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35 cursor-pointer"
+                  className="qs-glass-card min-h-[34px] rounded-[11px] border border-black/[0.06] dark:border-white/[0.1] px-2.5 py-1 text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35 cursor-pointer"
                 >
                   <option value="" className="bg-white dark:bg-[#1C1C1E]">All folders</option>
                   {activeFolders.map((f) => (
@@ -749,7 +779,7 @@ export default function App() {
                   onClick={() => setCreatingFolder((v) => !v)}
                   aria-label="New folder"
                   title="New folder"
-                  className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-[11px] border border-black/[0.06] dark:border-white/[0.1] bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-md text-[#6E6E73] dark:text-[#98989D] hover:text-[#007AFF] dark:hover:text-[#0A84FF] cursor-pointer"
+                  className="qs-glass-card min-h-[34px] min-w-[34px] flex items-center justify-center rounded-[11px] border border-black/[0.06] dark:border-white/[0.1] text-[#6E6E73] dark:text-[#98989D] hover:text-[#007AFF] dark:hover:text-[#0A84FF] cursor-pointer"
                 >
                   <FolderPlus className="w-3.5 h-3.5" />
                 </button>
@@ -771,7 +801,7 @@ export default function App() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search... (/)"
-                  className="w-full min-h-[34px] rounded-[11px] border border-black/[0.06] dark:border-white/[0.1] bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-md pl-8 pr-2.5 py-1 text-xs text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#86868B] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35"
+                  className="qs-glass-card w-full min-h-[34px] rounded-[11px] border border-black/[0.06] dark:border-white/[0.1] pl-8 pr-2.5 py-1 text-xs text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#86868B] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35"
                 />
               </div>
 
@@ -786,7 +816,7 @@ export default function App() {
                   onClick={() => setViewMode('list')}
                   aria-label="List view"
                   aria-pressed={viewMode === 'list'}
-                  className={`p-1.5 rounded-[8px] transition-all cursor-pointer ${
+                  className={`p-1.5 rounded-[8px] transition-colors duration-150 cursor-pointer ${
                     viewMode === 'list'
                       ? 'bg-white dark:bg-[#2C2C2E] text-[#007AFF] dark:text-[#0A84FF] shadow-sm'
                       : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]'
@@ -799,7 +829,7 @@ export default function App() {
                   onClick={() => setViewMode('grid')}
                   aria-label="Grid view"
                   aria-pressed={viewMode === 'grid'}
-                  className={`p-1.5 rounded-[8px] transition-all cursor-pointer ${
+                  className={`p-1.5 rounded-[8px] transition-colors duration-150 cursor-pointer ${
                     viewMode === 'grid'
                       ? 'bg-white dark:bg-[#2C2C2E] text-[#007AFF] dark:text-[#0A84FF] shadow-sm'
                       : 'text-[#6E6E73] dark:text-[#98989D] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]'
@@ -824,7 +854,7 @@ export default function App() {
                 value={newFolderName}
                 onChange={(e) => setNewFolderName(e.target.value)}
                 placeholder="New folder name..."
-                className="flex-1 rounded-[11px] border border-black/[0.08] dark:border-white/[0.12] bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-md px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35"
+                className="qs-glass-card flex-1 rounded-[11px] border border-black/[0.08] dark:border-white/[0.12] px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35"
               />
               <button
                 type="submit"
@@ -890,12 +920,12 @@ export default function App() {
               {[1, 2].map((n) => (
                 <div
                   key={n}
-                  className="h-16 rounded-[18px] border border-black/[0.06] dark:border-white/[0.09] bg-white/60 dark:bg-[#1C1C1E]/60 backdrop-blur-md"
+                  className="qs-glass-card h-16 rounded-[18px] border border-black/[0.06] dark:border-white/[0.09] opacity-75"
                 />
               ))}
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="rounded-[20px] border border-black/[0.06] dark:border-white/[0.09] bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-2xl p-8 text-center space-y-3">
+            <div className="qs-glass-card rounded-[20px] border border-black/[0.06] dark:border-white/[0.09] p-8 text-center space-y-3">
               <div className="flex justify-center">
                 <BrandLogo size="lg" />
               </div>
@@ -946,13 +976,11 @@ export default function App() {
                         item={item}
                         folder={item.folderId ? folderMap.get(item.folderId) : undefined}
                         viewMode={viewMode}
-                        onOpen={(it) => setEditingItem(it)}
-                        onTogglePin={(it) => void handleUpdateItem({ ...it, isPinned: !it.isPinned })}
-                        onDelete={(it) => void handleDeleteItem(it)}
-                        onShare={(it) =>
-                          setShareTarget({ type: 'item', id: it.id, title: it.title })
-                        }
-                        onTagClick={(tag) => setActiveTag(tag)}
+                        onOpen={handleOpenItem}
+                        onTogglePin={handleTogglePin}
+                        onDelete={handleDeleteCard}
+                        onShare={handleShareItem}
+                        onTagClick={handleTagClick}
                       />
                     ))}
                   </div>
@@ -979,13 +1007,11 @@ export default function App() {
                         item={item}
                         folder={item.folderId ? folderMap.get(item.folderId) : undefined}
                         viewMode={viewMode}
-                        onOpen={(it) => setEditingItem(it)}
-                        onTogglePin={(it) => void handleUpdateItem({ ...it, isPinned: !it.isPinned })}
-                        onDelete={(it) => void handleDeleteItem(it)}
-                        onShare={(it) =>
-                          setShareTarget({ type: 'item', id: it.id, title: it.title })
-                        }
-                        onTagClick={(tag) => setActiveTag(tag)}
+                        onOpen={handleOpenItem}
+                        onTogglePin={handleTogglePin}
+                        onDelete={handleDeleteCard}
+                        onShare={handleShareItem}
+                        onTagClick={handleTagClick}
                       />
                     ))}
                   </div>
@@ -997,7 +1023,7 @@ export default function App() {
 
         {/* Progressive-Disclosure Apple Dock Footer */}
         <footer className="sticky bottom-2.5 z-20 w-full max-w-4xl mx-auto px-3 sm:px-5 pb-1 mt-auto pointer-events-none">
-          <div className="pointer-events-auto rounded-[18px] border border-black/[0.07] dark:border-white/[0.11] bg-white/82 dark:bg-[#1C1C1E]/82 backdrop-blur-2xl shadow-[0_8px_28px_-8px_rgba(0,0,0,0.14)] overflow-hidden">
+          <div className="pointer-events-auto qs-glass-chrome rounded-[18px] border border-black/[0.07] dark:border-white/[0.11] overflow-hidden">
             {/* Progressive Disclosure Dock Tray (Mobile expand) */}
             <AnimatePresence>
               {dockExpanded && (

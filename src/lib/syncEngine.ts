@@ -14,7 +14,7 @@ import {
   idbPutItems,
   idbWipeAllStores,
 } from './idb.ts';
-import { getSupabaseClient, isSupabaseConfigured } from './supabase.ts';
+import { getSupabaseClient, invokePublicSupabaseRpc, isSupabaseConfigured } from './supabase.ts';
 
 export interface EmailLog {
   id: string;
@@ -499,13 +499,34 @@ export async function fetchPublicShareCloud(
   folder?: Folder | null;
   items?: SavedItem[];
 }> {
+  if (!slug.trim()) {
+    throw new Error('Invalid or missing shared link.');
+  }
+
   if (isSupabaseConfigured) {
     const supabase = getSupabaseClient()!;
-    const { data, error } = await supabase.rpc('get_public_share', {
+    const rpcParams = {
       p_slug: slug,
       p_password: password ?? null,
-    });
-    if (error) throw new Error(error.message);
+    };
+    let data: unknown = null;
+    const { data: rpcData, error } = await supabase.rpc('get_public_share', rpcParams);
+
+    if (error) {
+      const msg = error.message || '';
+      if (/jwt|token|auth|expired|unauthorized/i.test(msg)) {
+        data = await invokePublicSupabaseRpc('get_public_share', rpcParams);
+      } else {
+        throw new Error(msg);
+      }
+    } else {
+      data = rpcData;
+    }
+
+    if (!data || typeof data !== 'object') {
+      throw new Error('Shared link not found.');
+    }
+
     const payload = data as {
       error?: string;
       requiresPassword?: boolean;
@@ -518,7 +539,7 @@ export async function fetchPublicShareCloud(
       requiresPassword: Boolean(payload.requiresPassword),
       share: payload.share,
       folder: payload.folder ?? null,
-      items: payload.items ?? [],
+      items: Array.isArray(payload.items) ? payload.items : [],
     };
   }
 
@@ -535,9 +556,24 @@ export async function fetchPublicShareCloud(
         }
       : undefined,
   );
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error || 'Share link unavailable');
-  return json;
+  const text = await res.text();
+  let json: Record<string, unknown> | null = null;
+  if (text) {
+    try {
+      json = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      throw new Error('Share link unavailable.');
+    }
+  }
+  if (!res.ok || !json) {
+    throw new Error((json?.error as string | undefined) || 'Share link unavailable');
+  }
+  return json as unknown as {
+    requiresPassword: boolean;
+    share?: ShareLink;
+    folder?: Folder | null;
+    items?: SavedItem[];
+  };
 }
 
 export async function rotateEmailAliasCloud(user: UserAccount): Promise<string | null> {

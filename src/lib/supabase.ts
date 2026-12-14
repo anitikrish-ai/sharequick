@@ -25,3 +25,40 @@ export function getSupabaseClient(): SupabaseClient | null {
   }
   return client;
 }
+
+export async function invokePublicSupabaseRpc<T>(
+  fnName: string,
+  params: Record<string, unknown>,
+): Promise<T> {
+  if (!isSupabaseConfigured || !supabaseUrl || !supabaseAnonKey) {
+    throw new Error('Cloud share service is not configured.');
+  }
+  const baseUrl = supabaseUrl.replace(/\/+$/, '');
+  const res = await fetch(`${baseUrl}/rest/v1/rpc/${encodeURIComponent(fnName)}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: supabaseAnonKey,
+      Authorization: `Bearer ${supabaseAnonKey}`,
+    },
+    body: JSON.stringify(params),
+  });
+  const text = await res.text();
+  let parsed: unknown = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      throw new Error('Invalid response from share service.');
+    }
+  }
+  if (!res.ok) {
+    const msg =
+      parsed && typeof parsed === 'object' && 'message' in parsed
+        ? String((parsed as { message: unknown }).message)
+        : 'Unable to load shared item.';
+    throw new Error(msg);
+  }
+  return parsed as T;
+}
+

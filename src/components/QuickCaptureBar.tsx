@@ -114,7 +114,7 @@ export const QuickCaptureBar: React.FC<QuickCaptureBarProps> = ({
   return (
     <section
       aria-label="Quick capture"
-      className="rounded-[20px] border border-black/[0.06] dark:border-white/[0.1] bg-white/82 dark:bg-[#1C1C1E]/82 backdrop-blur-2xl p-3 sm:p-3.5 shadow-[0_4px_24px_-6px_rgba(0,0,0,0.06)] dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)] transition-colors"
+      className="qs-glass-chrome rounded-[20px] border border-black/[0.06] dark:border-white/[0.1] p-3 sm:p-3.5 transition-colors duration-150"
     >
       <div className="flex flex-col gap-2.5">
         <div>
@@ -133,7 +133,7 @@ export const QuickCaptureBar: React.FC<QuickCaptureBarProps> = ({
             onPaste={handlePasteEvent}
             onKeyDown={handleKeyDown}
             placeholder="Paste a link or type text to save..."
-            className="w-full min-h-[42px] resize-none rounded-[14px] border border-black/[0.05] dark:border-white/[0.08] bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-2.5 text-[14px] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#86868B] dark:placeholder:text-[#8E8E93] focus:bg-white dark:focus:bg-[#2C2C2E]/80 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35 dark:focus:ring-[#0A84FF]/40 focus:border-[#007AFF]/50 transition-all leading-snug"
+            className="w-full min-h-[42px] resize-none rounded-[14px] border border-black/[0.05] dark:border-white/[0.08] bg-black/[0.03] dark:bg-white/[0.05] px-3.5 py-2.5 text-[14px] text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#86868B] dark:placeholder:text-[#8E8E93] focus:bg-white dark:focus:bg-[#2C2C2E]/80 focus:outline-none focus:ring-2 focus:ring-[#007AFF]/35 dark:focus:ring-[#0A84FF]/40 focus:border-[#007AFF]/50 transition-[background-color,border-color,box-shadow] duration-150 leading-snug"
           />
         </div>
 
@@ -206,7 +206,7 @@ export const QuickCaptureBar: React.FC<QuickCaptureBarProps> = ({
               type="button"
               onClick={handleOneClickClipboardSave}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[34px] px-3 py-1.5 rounded-[11px] border border-black/[0.08] dark:border-white/[0.12] bg-black/[0.03] dark:bg-white/[0.07] text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.06] dark:hover:bg-white/[0.12] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-[34px] px-3 py-1.5 rounded-[11px] border border-black/[0.08] dark:border-white/[0.12] bg-black/[0.03] dark:bg-white/[0.07] text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/[0.06] dark:hover:bg-white/[0.12] active:scale-[0.98] transition-[background-color,transform] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ClipboardPaste className="w-3.5 h-3.5" aria-hidden="true" />
               Paste & Save
@@ -216,7 +216,7 @@ export const QuickCaptureBar: React.FC<QuickCaptureBarProps> = ({
               type="button"
               onClick={() => void submitSave(text, 'web', false)}
               disabled={!text.trim() || saving}
-              className="inline-flex items-center gap-1 min-h-[36px] sm:min-h-[34px] px-3.5 py-1.5 rounded-[11px] bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] dark:hover:bg-[#1E8EFF] disabled:opacity-40 disabled:pointer-events-none text-xs font-semibold text-white shadow-sm active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1 min-h-[36px] sm:min-h-[34px] px-3.5 py-1.5 rounded-[11px] bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] dark:hover:bg-[#1E8EFF] disabled:opacity-40 disabled:pointer-events-none text-xs font-semibold text-white shadow-sm active:scale-[0.98] transition-[background-color,transform,opacity] duration-150 whitespace-nowrap shrink-0 cursor-pointer"
             >
               {justSaved ? (
                 <>

@@ -22,11 +22,22 @@ export const PublicShareView: React.FC<PublicShareViewProps> = ({ slug, onBackHo
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<SharePayload | null>(null);
   const [password, setPassword] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    setData(null);
+    setPassword('');
+    setUnlockError(null);
+
+    if (!slug.trim()) {
+      setError('Invalid or missing shared link.');
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError(null);
     fetchPublicShareCloud(slug)
@@ -47,16 +58,38 @@ export const PublicShareView: React.FC<PublicShareViewProps> = ({ slug, onBackHo
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
     setUnlockError(null);
+    setUnlocking(true);
     try {
       const json = await fetchPublicShareCloud(slug, password);
       setData(json);
     } catch (err) {
       setUnlockError(err instanceof Error ? err.message : 'Failed to unlock');
+    } finally {
+      setUnlocking(false);
     }
   };
 
   const handleCopy = async (id: string, text: string) => {
-    await navigator.clipboard.writeText(text);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error('Clipboard API unavailable');
+      }
+    } catch {
+      try {
+        const el = document.createElement('textarea');
+        el.value = text;
+        el.setAttribute('readonly', '');
+        el.className = 'fixed -left-[9999px] top-0 opacity-0';
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+      } catch {
+        return;
+      }
+    }
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 1500);
   };
@@ -80,13 +113,13 @@ export const PublicShareView: React.FC<PublicShareViewProps> = ({ slug, onBackHo
         </div>
 
         {loading && (
-          <div className="rounded-[20px] border border-black/[0.06] dark:border-white/[0.09] bg-white/82 dark:bg-[#1C1C1E]/82 backdrop-blur-2xl p-6 text-center text-xs text-[#6E6E73] dark:text-[#98989D]">
+          <div className="qs-glass-card rounded-[20px] border border-black/[0.06] dark:border-white/[0.09] p-6 text-center text-xs text-[#6E6E73] dark:text-[#98989D]">
             Loading shared content...
           </div>
         )}
 
         {error && (
-          <div className="rounded-[20px] border border-[#FF3B30]/25 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-2xl p-6 text-center">
+          <div className="qs-glass-card rounded-[20px] border border-[#FF3B30]/25 p-6 text-center">
             <ShieldAlert className="w-7 h-7 text-[#FF3B30] dark:text-[#FF453A] mx-auto mb-2.5" />
             <h1 className="text-base font-semibold">Link Unavailable</h1>
             <p className="mt-1 text-xs text-[#6E6E73] dark:text-[#98989D]">{error}</p>
@@ -94,7 +127,7 @@ export const PublicShareView: React.FC<PublicShareViewProps> = ({ slug, onBackHo
         )}
 
         {!loading && !error && data?.requiresPassword && (
-          <div className="rounded-[20px] border border-black/[0.07] dark:border-white/[0.1] bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-2xl p-5 max-w-sm mx-auto shadow-lg">
+          <div className="qs-glass-chrome rounded-[20px] border border-black/[0.07] dark:border-white/[0.1] p-5 max-w-sm mx-auto shadow-lg">
             <div className="flex items-center gap-2 mb-2">
               <Lock className="w-4 h-4 text-[#007AFF] dark:text-[#0A84FF]" />
               <h1 className="text-sm font-semibold">Protected Share: {data.share?.title}</h1>
@@ -118,9 +151,10 @@ export const PublicShareView: React.FC<PublicShareViewProps> = ({ slug, onBackHo
               {unlockError && <p className="text-xs text-[#FF3B30] dark:text-[#FF453A]">{unlockError}</p>}
               <button
                 type="submit"
-                className="w-full py-2 rounded-[12px] bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] text-xs font-semibold text-white cursor-pointer"
+                disabled={unlocking}
+                className="w-full py-2 rounded-[12px] bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] disabled:opacity-60 text-xs font-semibold text-white cursor-pointer"
               >
-                Unlock Content
+                {unlocking ? 'Unlocking...' : 'Unlock Content'}
               </button>
             </form>
           </div>
@@ -128,7 +162,7 @@ export const PublicShareView: React.FC<PublicShareViewProps> = ({ slug, onBackHo
 
         {!loading && !error && data && !data.requiresPassword && (
           <div className="flex flex-col gap-3">
-            <div className="rounded-[20px] border border-black/[0.06] dark:border-white/[0.09] bg-white/82 dark:bg-[#1C1C1E]/82 backdrop-blur-2xl p-4">
+            <div className="qs-glass-card rounded-[20px] border border-black/[0.06] dark:border-white/[0.09] p-4">
               <h1 className="text-lg font-semibold tracking-[-0.015em]">
                 {data.folder ? data.folder.name : data.share?.title}
               </h1>
@@ -139,7 +173,7 @@ export const PublicShareView: React.FC<PublicShareViewProps> = ({ slug, onBackHo
             </div>
 
             {(data.items ?? []).length === 0 ? (
-              <div className="rounded-[20px] border border-black/[0.06] dark:border-white/[0.09] bg-white/82 dark:bg-[#1C1C1E]/82 backdrop-blur-2xl p-5 text-xs text-[#6E6E73] dark:text-[#98989D]">
+              <div className="qs-glass-card rounded-[20px] border border-black/[0.06] dark:border-white/[0.09] p-5 text-xs text-[#6E6E73] dark:text-[#98989D]">
                 No items available in this shared link.
               </div>
             ) : (
@@ -148,7 +182,7 @@ export const PublicShareView: React.FC<PublicShareViewProps> = ({ slug, onBackHo
                 return (
                   <article
                     key={item.id}
-                    className="rounded-[18px] border border-black/[0.06] dark:border-white/[0.09] bg-white/82 dark:bg-[#1C1C1E]/82 backdrop-blur-2xl p-4 flex flex-col gap-2"
+                    className="qs-glass-card qs-card-perf rounded-[18px] border border-black/[0.06] dark:border-white/[0.09] p-4 flex flex-col gap-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
