@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 
 interface BrandLogoProps {
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
 }
 
 const SIZE_CLASSES: Record<NonNullable<BrandLogoProps['size']>, string> = {
+  xs: 'w-5 h-5',
   sm: 'w-7 h-7',
   md: 'w-9 h-9',
   lg: 'w-12 h-12',
@@ -32,9 +33,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ size = 'sm', className = '
     <img
       src="/assets/aistudio/Untitled-256_3b120be7.png"
       alt="QuickSave logo"
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className={`${SIZE_CLASSES[size]} ${className} object-contain shrink-0 select-none drop-shadow-[0_2px_6px_rgba(1,16,59,0.22)]`}
+      className={`${SIZE_CLASSES[size]} ${className} rounded-[22%] object-contain shrink-0 select-none drop-shadow-[0_2px_6px_rgba(1,16,59,0.22)]`}
     />
   );
 };

@@ -828,7 +828,7 @@ function addDirToZip(zip: JSZip, fsDir: string, zipPrefix: string, excludeDirs: 
   if (!fs.existsSync(fsDir)) return;
   const entries = fs.readdirSync(fsDir, { withFileTypes: true });
   for (const entry of entries) {
-    if (excludeDirs.has(entry.name)) continue;
+    if (excludeDirs.has(entry.name) || entry.name.startsWith('.env') && entry.name !== '.env.example') continue;
     const fullPath = path.join(fsDir, entry.name);
     const relPath = zipPrefix ? `${zipPrefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
@@ -861,7 +861,7 @@ app.get('/api/bundle/extension.zip', async (_req, res) => {
 app.get('/api/bundle/project.zip', async (_req, res) => {
   try {
     const rootDir = process.cwd();
-    const exclude = new Set(['node_modules', 'dist', '.data', '.git', '.playwright-cli', '.DS_Store']);
+    const exclude = new Set(['node_modules', 'dist', 'dev-dist', '.data', '.git', '.aistudio', '.playwright-cli', '.DS_Store']);
     const zip = new JSZip();
     addDirToZip(zip, rootDir, 'quicksave', exclude);
     const buffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });

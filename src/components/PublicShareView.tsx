@@ -74,7 +74,7 @@ export const PublicShareView: React.FC<PublicShareViewProps> = ({ slug, onBackHo
             Open QuickSave Library
           </button>
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6E6E73] dark:text-[#98989D]">
-            <BrandLogo size="sm" className="w-5 h-5" />
+            <BrandLogo size="xs" />
             <span>Shared via QuickSave</span>
           </span>
         </div>

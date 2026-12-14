@@ -199,20 +199,49 @@ function resizeIcon(src, targetSize, { paddedBg = false, scale = 1 } = {}) {
   return encodePNG(targetSize, targetSize, out);
 }
 
+function encodeICO(entries) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type 1 = icon
+  header.writeUInt16LE(entries.length, 4);
+
+  const dirEntries = [];
+  let offset = 6 + entries.length * 16;
+
+  for (const { size, png } of entries) {
+    const dir = Buffer.alloc(16);
+    dir[0] = size >= 256 ? 0 : size;
+    dir[1] = size >= 256 ? 0 : size;
+    dir[2] = 0; // palette
+    dir[3] = 0; // reserved
+    dir.writeUInt16LE(1, 4); // color planes
+    dir.writeUInt16LE(32, 6); // bpp
+    dir.writeUInt32LE(png.length, 8);
+    dir.writeUInt32LE(offset, 12);
+    dirEntries.push(dir);
+    offset += png.length;
+  }
+
+  return Buffer.concat([header, ...dirEntries, ...entries.map((e) => e.png)]);
+}
+
 const sourcePath = path.join('public', 'assets', 'aistudio', 'Untitled-256_3b120be7.png');
 const sourcePng = decodePNG(fs.readFileSync(sourcePath));
 
 fs.mkdirSync('public', { recursive: true });
 fs.mkdirSync(path.join('extension', 'icons'), { recursive: true });
 
+const icon16 = resizeIcon(sourcePng, 16);
+const icon32 = resizeIcon(sourcePng, 32);
+
 fs.writeFileSync('public/pwa-192x192.png', resizeIcon(sourcePng, 192));
 fs.writeFileSync('public/pwa-512x512.png', resizeIcon(sourcePng, 512));
 fs.writeFileSync('public/pwa-maskable-512x512.png', resizeIcon(sourcePng, 512, { paddedBg: true, scale: 0.78 }));
 fs.writeFileSync('public/apple-touch-icon.png', resizeIcon(sourcePng, 180, { paddedBg: true, scale: 0.84 }));
-fs.writeFileSync('public/favicon.ico', resizeIcon(sourcePng, 32));
+fs.writeFileSync('public/favicon.ico', encodeICO([{ size: 16, png: icon16 }, { size: 32, png: icon32 }]));
 
-fs.writeFileSync(path.join('extension', 'icons', 'icon16.png'), resizeIcon(sourcePng, 16));
+fs.writeFileSync(path.join('extension', 'icons', 'icon16.png'), icon16);
 fs.writeFileSync(path.join('extension', 'icons', 'icon48.png'), resizeIcon(sourcePng, 48));
 fs.writeFileSync(path.join('extension', 'icons', 'icon128.png'), resizeIcon(sourcePng, 128));
 
-console.log(`Generated PWA & extension icons from ${sourcePath} (${sourcePng.width}x${sourcePng.height}).`);
+console.log(`Generated PWA, ICO & extension icons from ${sourcePath} (${sourcePng.width}x${sourcePng.height}).`);
